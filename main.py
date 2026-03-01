@@ -1,12 +1,12 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
 from typing import Iterable
 
-from app.excepciones import ErrorIAHub
-from app.fabrica import obtener_servicio
+from app.dominio.modelos_documento import ErrorDocumentoBase
+from app.infraestructura.llm.fabrica_cliente_llm import obtener_extractor_documento
 
 
 def _leer_texto_desde_archivo(path: Path) -> str:
@@ -48,13 +48,13 @@ def main() -> int:
     if not entradas:
         parser.error("Debes indicar --texto, --archivo o --carpeta-inputs")
 
-    servicio = obtener_servicio()
+    extractor = obtener_extractor_documento()
     resultados = []
 
-    for fuente, texto in entradas:
+    for _, texto in entradas:
         try:
-            resultado = servicio.procesar(texto).model_dump(mode="json")
-        except ErrorIAHub as exc:
+            resultado = extractor.extraer_documento(texto).model_dump(mode="json")
+        except ErrorDocumentoBase as exc:
             resultado = {
                 "input_original": texto,
                 "output_estructurado": {

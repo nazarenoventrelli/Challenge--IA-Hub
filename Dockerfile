@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+﻿FROM python:3.11-slim
 
 WORKDIR /app
 
@@ -11,5 +11,4 @@ COPY inputs ./inputs
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.api:app_api", "--host", "0.0.0.0", "--port", "8000"]
-
+CMD ["uvicorn", "app.adaptadores.adaptador_http_local:aplicacion_http", "--host", "0.0.0.0", "--port", "8000"]

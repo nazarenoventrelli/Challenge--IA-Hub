@@ -1,9 +1,9 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
-from app.modelos import DocumentoEstructurado
+from app.dominio.esquema_documento import DocumentoEsquema
 
 
-def generar_warnings_calidad(documento: DocumentoEstructurado) -> list[str]:
+def generar_warnings_calidad_documento(documento: DocumentoEsquema) -> list[str]:
     warnings: list[str] = []
 
     if not documento.entidades_clave:

@@ -1,11 +1,10 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 import re
 from typing import Any
 
-from app.excepciones import ErrorSalidaLLM
-
+from app.dominio.modelos_documento import ErrorSalidaLLM
 
 PATRON_BLOQUE_JSON = re.compile(r"```(?:json)?\s*(.*?)```", re.IGNORECASE | re.DOTALL)
 
@@ -57,4 +56,3 @@ def extraer_primer_json(texto: str) -> Any:
             raise ErrorSalidaLLM("Se detecto JSON pero no pudo parsearse.") from exc
 
     raise ErrorSalidaLLM("No se encontro JSON util en la respuesta del LLM.")
-

@@ -1,9 +1,9 @@
-from app.modelos import DocumentoEstructurado
-from app.normalizacion import generar_warnings_calidad
+﻿from app.aplicacion.normalizador_documento import generar_warnings_calidad_documento
+from app.dominio.esquema_documento import DocumentoEsquema
 
 
 def test_generar_warnings_calidad_detecta_faltantes_semanticos() -> None:
-    documento = DocumentoEstructurado(
+    documento = DocumentoEsquema(
         titulo="Titulo",
         resumen="Resumen",
         entidades_clave=[],
@@ -15,7 +15,7 @@ def test_generar_warnings_calidad_detecta_faltantes_semanticos() -> None:
         },
         acciones_sugeridas=[],
     )
-    warnings = generar_warnings_calidad(documento)
+    warnings = generar_warnings_calidad_documento(documento)
 
     assert "No se detectaron entidades clave." in warnings
     assert "No se detectaron conceptos principales." in warnings
@@ -23,7 +23,7 @@ def test_generar_warnings_calidad_detecta_faltantes_semanticos() -> None:
 
 
 def test_generar_warnings_calidad_sin_alertas() -> None:
-    documento = DocumentoEstructurado(
+    documento = DocumentoEsquema(
         titulo="Doc",
         resumen="Resumen",
         entidades_clave=["FastAPI", "Redis", "Pinecone"],
@@ -36,5 +36,5 @@ def test_generar_warnings_calidad_sin_alertas() -> None:
         acciones_sugeridas=["Definir POC", "medir latencia"],
     )
 
-    warnings = generar_warnings_calidad(documento)
+    warnings = generar_warnings_calidad_documento(documento)
     assert warnings == []

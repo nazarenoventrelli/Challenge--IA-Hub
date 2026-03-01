@@ -1,5 +1,5 @@
-from app.excepciones import ErrorSalidaLLM
-from app.util_json import extraer_primer_json
+﻿from app.dominio.modelos_documento import ErrorSalidaLLM
+from app.validacion.validacion_json import extraer_primer_json
 
 
 def test_extraer_json_directo() -> None:
@@ -22,4 +22,3 @@ def test_error_si_no_hay_json() -> None:
         assert True
         return
     assert False, "Se esperaba ErrorSalidaLLM"
-

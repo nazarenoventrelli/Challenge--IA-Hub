@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any
 
@@ -19,23 +19,30 @@ def _validar_lista_texto_estricta(valor: Any, nombre_campo: str) -> list[str]:
     return salida
 
 
-class DocumentoEstructurado(BaseModel):
+class DatosRelevantesEsquema(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    volumen_estimado: str = Field(min_length=1)
+    latencia_objetivo: str = Field(min_length=1)
+    presupuesto: str = Field(min_length=1)
+
+
+class DocumentoEsquema(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     titulo: str = Field(min_length=1)
     resumen: str = Field(min_length=1)
     entidades_clave: list[str]
     conceptos_principales: list[str]
-    datos_relevantes: "DatosRelevantes"
+    datos_relevantes: DatosRelevantesEsquema
     acciones_sugeridas: list[str]
 
     @field_validator("titulo", "resumen", mode="before")
     @classmethod
-    def validar_texto_principal(cls, valor: Any) -> str:
+    def validar_textos_principales(cls, valor: Any) -> str:
         if valor is None:
             return ""
-        texto = str(valor).strip()
-        return texto
+        return str(valor).strip()
 
     @field_validator("entidades_clave", "conceptos_principales", "acciones_sugeridas", mode="before")
     @classmethod
@@ -44,8 +51,10 @@ class DocumentoEstructurado(BaseModel):
 
     @field_validator("datos_relevantes", mode="before")
     @classmethod
-    def validar_datos_relevantes(cls, valor: Any) -> dict[str, Any] | DatosRelevantes:
-        if isinstance(valor, DatosRelevantes):
+    def validar_datos_relevantes(
+        cls, valor: Any
+    ) -> dict[str, Any] | DatosRelevantesEsquema:
+        if isinstance(valor, DatosRelevantesEsquema):
             return valor
         if not isinstance(valor, dict):
             raise ValueError("El campo datos_relevantes debe ser un objeto JSON.")
@@ -58,35 +67,13 @@ class DocumentoEstructurado(BaseModel):
         return salida
 
 
-class DatosRelevantes(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    volumen_estimado: str = Field(min_length=1)
-    latencia_objetivo: str = Field(min_length=1)
-    presupuesto: str = Field(min_length=1)
-
-
-class ResultadoProceso(BaseModel):
+class RespuestaDocumentoLLMEsquema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    input_original: str
-    output_estructurado: DocumentoEstructurado
+    output_estructurado: DocumentoEsquema
     warnings: list[str]
 
     @field_validator("warnings", mode="before")
     @classmethod
     def validar_warnings(cls, valor: Any, info: ValidationInfo) -> list[str]:
         return _validar_lista_texto_estricta(valor, info.field_name)
-
-
-class SolicitudProceso(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    texto: str = Field(min_length=1)
-
-
-class RespuestaLLMEsperada(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    output_estructurado: DocumentoEstructurado
-    warnings: list[str]
