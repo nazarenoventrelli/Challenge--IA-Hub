@@ -1,0 +1,21 @@
+Minuta de reunión – Arquitectura sistema de recomendaciones
+
+Fecha: 12 de enero
+Participantes: Juan, Ana, María
+
+Se definió avanzar con una arquitectura híbrida para el nuevo sistema de recomendaciones.
+El backend se implementará en FastAPI y se utilizará una base de datos vectorial (Pinecone)
+para el almacenamiento de embeddings. Redis será utilizado como caché de resultados frecuentes.
+
+El sistema deberá soportar un volumen estimado de 10k requests por hora,
+con una latencia objetivo menor a 200ms p95. El presupuesto aprobado para esta etapa es de 50k USD.
+
+Conceptos clave discutidos:
+- Filtrado colaborativo
+- Embeddings
+- Procesamiento de eventos con Kafka
+
+Próximos pasos:
+- Investigar alternativas de vector DB (Juan)
+- Preparar dataset inicial de entrenamiento (Ana)
+- Definir métricas de calidad y performance (María)

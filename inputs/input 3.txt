@@ -1,0 +1,27 @@
+MINUTA REUNIÓN (borrador, desordenado)
+
+Arquitectura recomendaciones – varias ideas mezcladas
+
+La idea inicial era hacer algo simple, pero después surgió que quizá necesitamos algo más complejo.
+Alguien propuso usar FastAPI, aunque también se mencionó Node.js en otro momento.
+Para búsqueda semántica se habló de Pinecone, pero también apareció la opción de no usar vector DB
+y resolverlo con queries tradicionales (no quedó claro).
+
+Sobre performance:
+- En un momento se dijo 5k requests por hora
+- Más tarde alguien mencionó 20k requests/h
+- La latencia debería ser menor a 300ms, aunque producto pidió <200ms si es posible
+
+Presupuesto estimado:
+- Inicialmente 30k USD
+- Luego se habló de hasta 60k USD si hacía falta
+
+Conceptos que aparecieron en la charla:
+embeddings, ranking, eventos, Kafka, caché, Redis, features online/offline
+
+Acciones (tentativas, no confirmadas):
+- Ver opciones de arquitectura (Juan o Ana)
+- Armar POC rápido
+- Revisar costos con finanzas
+
+Nota: falta definir bien el alcance, esto es solo un borrador.

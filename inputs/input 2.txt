@@ -1,0 +1,12 @@
+Notas reunión producto – recomendaciones
+
+Hablamos sobre mejorar las recomendaciones del sistema actual.
+Se mencionó usar algún tipo de embeddings y posiblemente una base vectorial,
+aunque no se decidió tecnología concreta.
+
+El tráfico podría crecer bastante en los próximos meses,
+pero no hay números claros todavía.
+También se comentó que la latencia debería ser “rápida”.
+
+Quedó pendiente definir responsables.
+Tal vez alguien del equipo de data pueda armar un dataset inicial.
