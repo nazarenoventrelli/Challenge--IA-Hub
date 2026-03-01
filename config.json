@@ -1,0 +1,10 @@
+﻿{
+  "principal": {
+    "proveedor": "groq",
+    "modelo": "openai/gpt-oss-120b"
+  },
+  "fallback": {
+    "proveedor": "google",
+    "modelo": "gemini-3-flash-preview"
+  }
+}
