@@ -1,4 +1,4 @@
-﻿{
+{
   "principal": {
     "proveedor": "groq",
     "modelo": "openai/gpt-oss-120b"
@@ -6,5 +6,10 @@
   "fallback": {
     "proveedor": "google",
     "modelo": "gemini-3-flash-preview"
-  }
+  },
+  "timeout_segundos": 45,
+  "intentos_por_proveedor": 3,
+  "backoff_inicial_segundos": 1.0,
+  "tiempo_maximo_total_segundos": 90.0,
+  "log_level": "INFO"
 }

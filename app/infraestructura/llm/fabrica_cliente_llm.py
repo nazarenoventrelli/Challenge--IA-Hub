@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 import logging
@@ -17,6 +17,8 @@ from app.infraestructura.llm.cliente_llm import ClienteGeminiLLM, ClienteLLM
 from app.infraestructura.llm.cliente_openrouter_llm import ClienteOpenRouterLLM
 from app.infraestructura.llm.orquestador_llm import OrquestadorLLM
 
+RUTA_CONFIGURACION_LLM = Path("config.json")
+
 
 @dataclass(frozen=True)
 class ProveedorConfigurado:
@@ -25,9 +27,14 @@ class ProveedorConfigurado:
 
 
 @dataclass(frozen=True)
-class PrioridadProveedoresLLM:
+class ConfiguracionOrquestadorLLM:
     principal: ProveedorConfigurado
     fallback: ProveedorConfigurado
+    timeout_segundos: int
+    intentos_por_proveedor: int
+    backoff_inicial_segundos: float
+    tiempo_maximo_total_segundos: float
+    nivel_log: str
 
 
 @dataclass(frozen=True)
@@ -35,51 +42,45 @@ class ConfiguracionLLM:
     google_cloud_key: str | None
     open_router_key: str | None
     groq_key: str | None
-    timeout_segundos: int
-    intentos_por_proveedor: int
-    backoff_inicial_segundos: float
-    tiempo_maximo_total_segundos: float
-    nivel_log: str
-    ruta_configuracion_proveedores: str
 
     @classmethod
     def desde_entorno(cls) -> "ConfiguracionLLM":
         load_dotenv()
 
+        # .env solo se usa para credenciales.
         return cls(
             google_cloud_key=os.getenv("GOOGLE_CLOUD_KEY") or os.getenv("GOOGLE_API_KEY"),
             open_router_key=os.getenv("OPEN_ROUTER_KEY") or os.getenv("OPENROUTER_API_KEY"),
             groq_key=os.getenv("GROQ_KEY") or os.getenv("GROQ_API_KEY"),
-            timeout_segundos=_entero_env("TIMEOUT_SEGUNDOS", 45),
-            intentos_por_proveedor=_entero_env("INTENTOS_POR_PROVEEDOR", 3),
-            backoff_inicial_segundos=_float_env("BACKOFF_INICIAL_SEGUNDOS", 1.0),
-            tiempo_maximo_total_segundos=_float_env("TIEMPO_MAXIMO_TOTAL_SEGUNDOS", 90.0),
-            nivel_log=os.getenv("LOG_LEVEL", "INFO"),
-            ruta_configuracion_proveedores=os.getenv(
-                "RUTA_CONFIGURACION_PROVEEDORES_LLM",
-                "config.json",
-            ),
         )
 
 
-def _entero_env(nombre: str, valor_por_defecto: int) -> int:
-    valor = os.getenv(nombre)
+def _entero_config(datos: dict[str, Any], nombre: str, valor_por_defecto: int) -> int:
+    valor = datos.get(nombre)
     if valor is None:
         return valor_por_defecto
     try:
         return int(valor)
-    except ValueError:
+    except (TypeError, ValueError):
         return valor_por_defecto
 
 
-def _float_env(nombre: str, valor_por_defecto: float) -> float:
-    valor = os.getenv(nombre)
+def _float_config(datos: dict[str, Any], nombre: str, valor_por_defecto: float) -> float:
+    valor = datos.get(nombre)
     if valor is None:
         return valor_por_defecto
     try:
         return float(valor)
-    except ValueError:
+    except (TypeError, ValueError):
         return valor_por_defecto
+
+
+def _texto_config(datos: dict[str, Any], nombre: str, valor_por_defecto: str) -> str:
+    valor = datos.get(nombre)
+    if valor is None:
+        return valor_por_defecto
+    texto = str(valor).strip()
+    return texto or valor_por_defecto
 
 
 def configurar_logging_global(nivel: str = "INFO") -> None:
@@ -122,11 +123,21 @@ def _parsear_proveedor(valor: Any, campo: str) -> ProveedorConfigurado:
     return ProveedorConfigurado(proveedor=proveedor, modelo=modelo)
 
 
-def _cargar_prioridad_proveedores(path: Path) -> PrioridadProveedoresLLM:
+def _cargar_configuracion_orquestador(path: Path) -> ConfiguracionOrquestadorLLM:
     datos = _leer_json(path)
     principal = _parsear_proveedor(datos.get("principal"), "principal")
     fallback = _parsear_proveedor(datos.get("fallback"), "fallback")
-    return PrioridadProveedoresLLM(principal=principal, fallback=fallback)
+    return ConfiguracionOrquestadorLLM(
+        principal=principal,
+        fallback=fallback,
+        timeout_segundos=_entero_config(datos, "timeout_segundos", 45),
+        intentos_por_proveedor=_entero_config(datos, "intentos_por_proveedor", 3),
+        backoff_inicial_segundos=_float_config(datos, "backoff_inicial_segundos", 1.0),
+        tiempo_maximo_total_segundos=_float_config(
+            datos, "tiempo_maximo_total_segundos", 90.0
+        ),
+        nivel_log=_texto_config(datos, "log_level", "INFO"),
+    )
 
 
 def _construir_cliente(
@@ -164,24 +175,21 @@ def _construir_cliente(
 
 @lru_cache(maxsize=1)
 def obtener_extractor_documento() -> ExtractorDocumento:
-    configuracion = ConfiguracionLLM.desde_entorno()
-    configurar_logging_global(configuracion.nivel_log)
+    configuracion_credenciales = ConfiguracionLLM.desde_entorno()
+    configuracion_orquestador = _cargar_configuracion_orquestador(RUTA_CONFIGURACION_LLM)
+    configurar_logging_global(configuracion_orquestador.nivel_log)
 
-    prioridad = _cargar_prioridad_proveedores(
-        Path(configuracion.ruta_configuracion_proveedores)
-    )
     proveedores = [
-        _construir_cliente(prioridad.principal, configuracion),
-        _construir_cliente(prioridad.fallback, configuracion),
+        _construir_cliente(configuracion_orquestador.principal, configuracion_credenciales),
+        _construir_cliente(configuracion_orquestador.fallback, configuracion_credenciales),
     ]
 
     orquestador_llm = OrquestadorLLM(
         proveedores=proveedores,
-        intentos_por_proveedor=configuracion.intentos_por_proveedor,
-        backoff_inicial_segundos=configuracion.backoff_inicial_segundos,
-        timeout_segundos=configuracion.timeout_segundos,
-        tiempo_maximo_total_segundos=configuracion.tiempo_maximo_total_segundos,
+        intentos_por_proveedor=configuracion_orquestador.intentos_por_proveedor,
+        backoff_inicial_segundos=configuracion_orquestador.backoff_inicial_segundos,
+        timeout_segundos=configuracion_orquestador.timeout_segundos,
+        tiempo_maximo_total_segundos=configuracion_orquestador.tiempo_maximo_total_segundos,
     )
     return ExtractorDocumento(orquestador_llm=orquestador_llm)
-
 
